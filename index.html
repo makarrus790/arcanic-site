@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RPGmagic — RPG-сервер Minecraft</title>
+<style>
+  :root {
+    --bg: #0d0b14;
+    --bg2: #15121f;
+    --card: #1b1728;
+    --gold: #ffb84d;
+    --gold2: #ffd28a;
+    --purple: #a06bff;
+    --text: #e8e4f0;
+    --muted: #9a94ad;
+    --border: #2a2438;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Фоновые градиенты */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(160,107,255,0.15), transparent 40%),
+      radial-gradient(circle at 85% 20%, rgba(255,184,77,0.12), transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(160,107,255,0.08), transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ---------- HEADER ---------- */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(13,11,20,0.85);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 0;
+  }
+
+  .logo {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: 1px;
+    background: linear-gradient(90deg, var(--gold), var(--purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-decoration: none;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 24px;
+    list-style: none;
+  }
+
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.95rem;
+    transition: color .2s;
+  }
+
+  .nav-links a:hover { color: var(--gold); }
+
+  .nav-cta {
+    background: linear-gradient(135deg, var(--gold), #e89a2e);
+    color: #1a1408;
+    padding: 8px 18px;
+    border-radius: 8px;
+    font-weight: 700;
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: transform .2s, box-shadow .2s;
+  }
+
+  .nav-cta:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(255,184,77,0.35);
+  }
+
+  .burger {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--text);
+    font-size: 1.6rem;
+    cursor: pointer;
+  }
+
+  /* ---------- HERO ---------- */
+  .hero {
+    padding: 90px 0 70px;
+    text-align: center;
+  }
+
+  .hero-badge {
+    display: inline-block;
+    padding: 6px 16px;
+    background: rgba(160,107,255,0.15);
+    border: 1px solid rgba(160,107,255,0.4);
+    border-radius: 50px;
+    color: var(--purple);
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 {
+    font-size: clamp(2.2rem, 6vw, 3.8rem);
+    font-weight: 900;
+    line-height: 1.15;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 span {
+    background: linear-gradient(90deg, var(--gold), var(--purple));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .hero p {
+    max-width: 640px;
+    margin: 0 auto 36px;
+    color: var(--muted);
+    font-size: 1.1rem;
+  }
+
+  .ip-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 22px;
+    margin-bottom: 28px;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  .ip-box:hover {
+    border-color: var(--gold);
+    box-shadow: 0 0 30px rgba(255,184,77,0.15);
+  }
+
+  .ip-box .label {
+    color: var(--muted);
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    display: block;
+  }
+
+  .ip-box .ip {
+    font-family: 'Consolas', monospace;
+    font-size: 1.15rem;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .ip-box .copy-hint {
+    color: var(--muted);
+    font-size: 0.8rem;
+    border-left: 1px solid var(--border);
+    padding-left: 12px;
+  }
+
+  .hero-buttons {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 14px 32px;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 1rem;
+    text-decoration: none;
+    transition: transform .2s, box-shadow .2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--gold), #e89a2e);
+    color: #1a1408;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 30px rgba(255,184,77,0.35);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--purple);
+    color: var(--purple);
+  }
+
+  /* ---------- SECTIONS ---------- */
+  section {
+    padding: 70px 0;
+  }
+
+  .section-title {
+    text-align: center;
+    font-size: clamp(1.6rem, 4vw, 2.2rem);
+    font-weight: 800;
+    margin-bottom: 12px;
+  }
+
+  .section-subtitle {
+    text-align: center;
+    color: var(--muted);
+    max-width: 600px;
+    margin: 0 auto 50px;
+  }
+
+  /* ---------- FEATURES ---------- */
+  .features {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 20px;
+  }
+
+  .feature-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px;
+    transition: transform .25s, border-color .25s, box-shadow .25s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .feature-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: linear-gradient(90deg, var(--gold), var(--purple));
+    opacity: 0;
+    transition: opacity .25s;
+  }
+
+  .feature-card:hover {
+    transform: translateY(-6px);
+    border-color: rgba(160,107,255,0.5);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+  }
+
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon {
+    font-size: 2rem;
+    margin-bottom: 16px;
+    display: block;
+  }
+
+  .feature-card h3 {
+    font-size: 1.15rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    color: var(--gold2);
+  }
+
+  .feature-card p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* ---------- STEPS ---------- */
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    counter-reset: step;
+  }
+
+  .step {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 28px;
+    position: relative;
+    counter-increment: step;
+  }
+
+  .step::before {
+    content: counter(step);
+    position: absolute;
+    top: -14px;
+    left: 24px;
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--gold), var(--purple));
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 900;
+    color: #1a1408;
+    font-size: 1rem;
+  }
+
+  .step h3 {
+    margin-top: 16px;
+    font-size: 1.05rem;
+    margin-bottom: 8px;
+    color: var(--gold2);
+  }
+
+  .step p {
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  /* ---------- CONTACTS ---------- */
+  .contacts {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  .contact-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 28px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 600;
+    transition: border-color .2s, transform .2s;
+  }
+
+  .contact-btn:hover {
+    border-color: var(--gold);
+    transform: translateY(-2px);
+  }
+
+  /* ---------- FOOTER ---------- */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 30px 0;
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  footer .logo { font-size: 1.1rem; }
+
+  /* ---------- TOAST ---------- */
+  .toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--gold);
+    color: #1a1408;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-weight: 700;
+    opacity: 0;
+    transition: transform .3s, opacity .3s;
+    z-index: 1000;
+    pointer-events: none;
+  }
+
+  .toast.show {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+
+  /* ---------- MOBILE ---------- */
+  @media (max-width: 768px) {
+    .nav-links {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: var(--bg2);
+      flex-direction: column;
+      padding: 20px;
+      gap: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nav-links.open { display: flex; }
+
+    .burger { display: block; }
+
+    .hero { padding: 60px 0 50px; }
+
+    .ip-box {
+      flex-direction: column;
+      gap: 6px;
+      width: 100%;
+    }
+
+    .ip-box .copy-hint {
+      border-left: none;
+      border-top: 1px solid var(--border);
+      padding-left: 0;
+      padding-top: 8px;
+    }
+
+    section { padding: 50px 0; }
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header>
+  <div class="container nav">
+    <a href="#" class="logo">⚔ RPGmagic</a>
+    <ul class="nav-links" id="navLinks">
+      <li><a href="#about">О сервере</a></li>
+      <li><a href="#features">Возможности</a></li>
+      <li><a href="#start">Как начать</a></li>
+      <li><a href="#contacts">Контакты</a></li>
+    </ul>
+    <a href="#start" class="nav-cta">Играть</a>
+    <button class="burger" id="burger">☰</button>
+  </div>
+</header>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="container">
+    <div class="hero-badge">Minecraft 1.21.11 · Paper</div>
+    <h1>Мир <span>магии и приключений</span><br>ждёт тебя</h1>
+    <p>RPG-сервер с заклинаниями, кланами, квестами гильдии авантюристов, уникальными мобами, NPC-крафтерами и зонами. Прокачивайся, сражайся, исследуй.</p>
+
+    <div class="ip-box" id="ipBox" title="Нажми, чтобы скопировать">
+      <div>
+        <span class="label">IP сервера</span>
+        <span class="ip" id="ipText">play.rpgmagic.ru</span>
+      </div>
+      <span class="copy-hint">Нажми, чтобы скопировать</span>
+    </div>
+
+    <div class="hero-buttons">
+      <a href="#start" class="btn btn-primary">▶ Начать играть</a>
+      <a href="#features" class="btn btn-secondary">Узнать больше</a>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="container">
+    <h2 class="section-title">О сервере</h2>
+    <p class="section-subtitle">RPGmagic — это не просто выживание. Это полноценная RPG-система с прогрессией, экономикой и социальными механиками.</p>
+
+    <div class="features">
+      <div class="feature-card">
+        <span class="feature-icon">✨</span>
+        <h3>Магия</h3>
+        <p>35+ заклинаний: огненные шары, торнадо, телепорт, чёрная дыра, атомная бомба. Выбирай стихию и комбинируй.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">⚔</span>
+        <h3>Оружие</h3>
+        <p>Мечи и кинжалы с уникальными способностями, заточка до 10 уровня, мифриловое оружие и магические посохи.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">🏰</span>
+        <h3>Кланы</h3>
+        <p>Создавай клан, приглашай друзей, прокачивай бонусы (урон, опыт, вампиризм, скорость) и выполняй клановые задания.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">🗡</span>
+        <h3>Мобы и боссы</h3>
+        <p>27 уникальных мобов от гоблинов до мифических боссов. Спавнеры-арморстенды, редкости, уровни, дроп эссенций.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">📜</span>
+        <h3>Квесты гильдии</h3>
+        <p>Работник гильдии авантюристов выдаёт задания рангов F–S. Выполняй, получай золото, опыт и расти в ранге.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">🧙</span>
+        <h3>NPC-крафтеры</h3>
+        <p>Кузнец, чародей, мастер свитков. Крафти оружие, посохи, свитки заклинаний из уникальных ингредиентов.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="container">
+    <h2 class="section-title">Возможности</h2>
+    <p class="section-subtitle">Всё, что делает RPGmagic особенным.</p>
+
+    <div class="features">
+      <div class="feature-card">
+        <span class="feature-icon">📈</span>
+        <h3>Прокачка</h3>
+        <p>Уровни 1–100, характеристики, 7 ступеней перерождения. Каждый уровень — 3 очка улучшений.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">💰</span>
+        <h3>Экономика</h3>
+        <p>Золото и арканики. Бустеры опыта и золота, переводы между игроками, топы.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">🏆</span>
+        <h3>Ранги</h3>
+        <p>Vip, Vip+, Prime, Helper, Media, Admin, Pelmen, Owner. Бонусы к опыту, пати и быстрым слотам.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">🌍</span>
+        <h3>Зоны</h3>
+        <p>PvP-зоны и зоны, где нельзя колдовать. Администраторы создают зоны через выделитель.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">👥</span>
+        <h3>Пати</h3>
+        <p>Объединяйся с друзьями, получай +10% опыта за каждого участника.</p>
+      </div>
+      <div class="feature-card">
+        <span class="feature-icon">🎯</span>
+        <h3>Скорборд</h3>
+        <p>Удобный сайдбар с рангом, кланом, балансом, убийствами, опытом и рангом авантюриста.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- START -->
+<section id="start">
+  <div class="container">
+    <h2 class="section-title">Как начать играть</h2>
+    <p class="section-subtitle">Три простых шага до приключения.</p>
+
+    <div class="steps">
+      <div class="step">
+        <h3>Запусти Minecraft</h3>
+        <p>Открой лаунчер и выбери версию <strong>1.21.11</strong> (Paper).</p>
+      </div>
+      <div class="step">
+        <h3>Добавь сервер</h3>
+        <p>Нажми «Сетевая игра» → «Добавить сервер» и вставь IP: <strong>play.rpgmagic.ru</strong></p>
+      </div>
+      <div class="step">
+        <h3>Подключайся</h3>
+        <p>Заходи на сервер, выбирай класс, бери первое задание у гильдии и начинай прокачку!</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACTS -->
+<section id="contacts">
+  <div class="container">
+    <h2 class="section-title">Контакты</h2>
+    <p class="section-subtitle">Присоединяйся к сообществу.</p>
+
+    <div class="contacts">
+      <a href="#" class="contact-btn">💬 Discord</a>
+      <a href="#" class="contact-btn">✈ Telegram</a>
+      <a href="#" class="contact-btn">▶ YouTube</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="container">
+    <div class="logo">⚔ RPGmagic</div>
+    <p style="margin-top: 8px;">© 2026 RPGmagic. Все права защищены.</p>
+  </div>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast">IP скопирован!</div>
+
+<script>
+  // Копирование IP
+  const ipBox = document.getElementById('ipBox');
+  const ipText = document.getElementById('ipText');
+  const toast = document.getElementById('toast');
+
+  ipBox.addEventListener('click', () => {
+    const ip = ipText.textContent.trim();
+    navigator.clipboard.writeText(ip).then(() => {
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    }).catch(() => {
+      // fallback для старых браузеров
+      const ta = document.createElement('textarea');
+      ta.value = ip;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2000);
+    });
+  });
+
+  // Бургер-меню
+  const burger = document.getElementById('burger');
+  const navLinks = document.getElementById('navLinks');
+  burger.addEventListener('click', () => navLinks.classList.toggle('open'));
+
+  // Закрытие меню при клике по ссылке
+  navLinks.querySelectorAll('a').forEach(a => {
+    a.addEventListener('click', () => navLinks.classList.remove('open'));
+  });
+</script>
+
+</body>
+</html>
